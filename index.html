@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RIVION | Premium Health Specialist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;0,9..40,900;1,9..40,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ══ SOS OVERLAY ══════════════════════════════ -->
+    <div class="sos-overlay" id="sos-screen">
+        <div class="sos-pulse-ring"></div>
+        <h1 class="sos-icon">🚨</h1>
+        <h2 class="sos-title" data-i18n="sos_title">SOS ALERT</h2>
+        <div class="sos-info-card" id="sos-data"></div>
+        <a href="tel:112" class="sos-call-btn" data-i18n="sos_call">📞 CALL 112 — EMERGENCY</a>
+        <button class="sos-cancel-btn" onclick="closeSOS()" data-i18n="sos_cancel">CANCEL EMERGENCY</button>
+    </div>
+
+    <!-- ══ HIGH-RISK EMERGENCY MODAL ════════════════ -->
+    <div class="risk-modal-overlay" id="risk-modal">
+        <div class="risk-modal">
+            <div class="risk-icon">⚠️</div>
+            <h3 class="risk-modal-title" data-i18n="risk_title">High Risk Detected</h3>
+            <p class="risk-modal-msg" id="risk-modal-msg"></p>
+            <div class="risk-modal-actions">
+                <button class="risk-btn risk-ambulance" onclick="requestAmbulance()" data-i18n="risk_ambulance">🚑 Call Ambulance</button>
+                <button class="risk-btn risk-caregiver" onclick="notifyCaregiver()" data-i18n="risk_caregiver">📲 Notify Caregiver</button>
+                <button class="risk-btn risk-hospitals" onclick="openHospitalsFromRisk()">🏥 Find Nearby Hospitals</button>
+                <button class="risk-btn risk-dismiss" onclick="dismissRiskModal()" data-i18n="risk_dismiss">I'm okay for now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ CAREGIVER MODAL ═══════════════════════════ -->
+    <div class="risk-modal-overlay" id="caregiver-modal">
+        <div class="risk-modal">
+            <div class="risk-icon">📲</div>
+            <h3 class="risk-modal-title" data-i18n="cg_title">Caregiver Contact</h3>
+            <p style="font-size:13px;color:#64748b;margin-bottom:16px;" data-i18n="cg_sub">Enter caregiver's phone to send an SMS alert.</p>
+            <input type="tel" id="caregiver-phone" class="input-box" placeholder="+91 98765 43210" style="margin-bottom:12px;">
+            <div style="display:flex;gap:10px;">
+                <button class="risk-btn risk-ambulance" onclick="sendCaregiverAlert()" style="flex:1;" data-i18n="cg_send">Send Alert</button>
+                <button class="risk-btn risk-dismiss" onclick="closeAllModals()" style="flex:1;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ HEALTH REPORT MODAL ═══════════════════════ -->
+    <div class="risk-modal-overlay" id="report-modal">
+        <div class="risk-modal" style="max-width:340px;">
+            <div class="risk-icon">📋</div>
+            <h3 class="risk-modal-title" data-i18n="report_title">Health Report Ready</h3>
+            <p style="font-size:13px;color:#64748b;margin:8px 0 16px;" data-i18n="report_sub">Your session report has been compiled.</p>
+            <div id="report-preview" style="background:#f8fafc;border-radius:12px;padding:14px;font-size:12px;color:#475569;max-height:200px;overflow-y:auto;text-align:left;margin-bottom:16px;border:1px solid #e2e8f0;line-height:1.6;"></div>
+            <div style="display:flex;gap:10px;">
+                <button class="risk-btn risk-ambulance" onclick="downloadReport()" style="flex:1;" data-i18n="report_dl">⬇ Download PDF</button>
+                <button class="risk-btn risk-dismiss" onclick="closeAllModals()" style="flex:1;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ HOSPITALS MODAL ═══════════════════════════ -->
+    <div class="risk-modal-overlay" id="hospitals-modal">
+        <div class="risk-modal" style="max-width:390px;max-height:88vh;overflow-y:auto;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                <h3 class="risk-modal-title" style="margin:0;">🏥 Nearby Hospitals</h3>
+                <button onclick="closeAllModals()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;">✕</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+                <input type="text" id="city-input" class="input-box" placeholder="Enter city name..." style="margin:0;flex:1;padding:11px 14px;font-size:13px;">
+                <button onclick="searchHospitals()" class="auth-btn" style="width:auto;padding:11px 16px;font-size:13px;border-radius:12px;">Search</button>
+            </div>
+            <button onclick="searchHospitalsByGPS()" style="width:100%;padding:10px;background:#f1f5f9;border:1.5px dashed #cbd5e1;border-radius:12px;color:#6d28d9;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:14px;font-family:inherit;">📡 Use My GPS Location</button>
+            <div id="hospitals-list"><p style="text-align:center;color:#94a3b8;font-size:13px;padding:20px 0;">Search to find nearby hospitals.</p></div>
+        </div>
+    </div>
+
+    <!-- ══ SETTINGS MODAL ════════════════════════════ -->
+    <div class="risk-modal-overlay" id="settings-modal">
+        <div class="risk-modal" style="max-width:360px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+                <h3 class="risk-modal-title" style="margin:0;">⚙️ Settings</h3>
+                <button onclick="closeAllModals()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;">✕</button>
+            </div>
+            <div class="settings-section">
+                <p class="settings-label">🌐 Language</p>
+                <div class="lang-btns">
+                    <button class="lang-btn active" id="lang-en"       onclick="setLanguage('en')">English</button>
+                    <button class="lang-btn"         id="lang-hi"       onclick="setLanguage('hi')">हिंदी</button>
+                    <button class="lang-btn"         id="lang-hinglish" onclick="setLanguage('hinglish')">Hinglish</button>
+                </div>
+            </div>
+            <div class="settings-section">
+                <p class="settings-label">🥗 Diet Preference</p>
+                <div class="lang-btns">
+                    <button class="lang-btn" id="diet-vegetarian"   onclick="setPref('diet','vegetarian')">Vegetarian</button>
+                    <button class="lang-btn" id="diet-non-vegetarian" onclick="setPref('diet','non-vegetarian')">Non-Veg</button>
+                    <button class="lang-btn" id="diet-vegan"        onclick="setPref('diet','vegan')">Vegan</button>
+                </div>
+            </div>
+            <div class="settings-section">
+                <p class="settings-label">💪 Fitness Level</p>
+                <div class="lang-btns">
+                    <button class="lang-btn" id="fit-low"      onclick="setPref('fitness','low')">Sedentary</button>
+                    <button class="lang-btn" id="fit-moderate" onclick="setPref('fitness','moderate')">Moderate</button>
+                    <button class="lang-btn" id="fit-active"   onclick="setPref('fitness','active')">Active</button>
+                </div>
+            </div>
+            <div class="settings-section" style="display:flex;align-items:center;justify-content:space-between;">
+                <p class="settings-label" style="margin:0;">🔊 Voice Responses (TTS)</p>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="tts-toggle" checked onchange="ttsEnabled=this.checked">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <button onclick="saveSettings()" class="auth-btn" style="margin-top:20px;">SAVE SETTINGS</button>
+        </div>
+    </div>
+
+    <!-- DIM overlay -->
+    <div class="overlay-dim" id="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- ══ HEADER ═════════════════════════════════════ -->
+    <header>
+        <button class="menu-btn hidden" id="menu-icon" onclick="toggleSidebar()">☰</button>
+        <div class="header-center">
+            <div class="logo">RIVION</div>
+            <div class="tagline">HEALTH TECHNOLOGY SPECIALIST</div>
+        </div>
+        <div class="header-actions hidden" id="header-actions">
+            <button class="hdr-btn" onclick="openHospitalsModal()" title="Nearby Hospitals">🏥</button>
+            <button class="hdr-btn" onclick="openReportModal()"    title="Health Report">📋</button>
+            <button class="hdr-btn" onclick="openSettings()"       title="Settings">⚙️</button>
+        </div>
+    </header>
+
+    <!-- ══ SIDEBAR ════════════════════════════════════ -->
+    <div class="sidebar" id="sidebar">
+        <div class="profile-section">
+            <div class="avatar" id="nav-avatar">R</div>
+            <h3 id="nav-name" style="margin-top:5px;color:#1e293b;">Guest User</h3>
+            <div class="status-badge">SECURE SESSION ACTIVE</div>
+            <p id="nav-age" style="font-size:12px;color:#64748b;margin-top:10px;font-weight:500;"></p>
+            <div id="prefs-display" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;"></div>
+        </div>
+        <div style="padding:14px 18px;border-bottom:1px solid #f1f5f9;">
+            <p style="font-size:10px;font-weight:800;color:#94a3b8;letter-spacing:1.5px;margin-bottom:8px;">CAREGIVER CONTACT</p>
+            <input type="tel" id="sidebar-caregiver" class="input-box" placeholder="+91 98765 43210" style="margin-bottom:8px;padding:10px 14px;font-size:13px;">
+            <button onclick="saveCaregiverFromSidebar()" style="width:100%;padding:10px;background:var(--rivion-gradient);color:white;border:none;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;letter-spacing:1px;font-family:inherit;">SAVE CONTACT</button>
+            <p id="caregiver-saved-msg" style="font-size:11px;color:#10b981;margin-top:6px;display:none;text-align:center;">✓ Saved</p>
+        </div>
+        <div class="history-list">
+            <p style="font-size:10px;font-weight:800;color:#94a3b8;margin-bottom:15px;letter-spacing:1.5px;">HISTORY MANAGER</p>
+            <div id="history-box" style="font-size:12px;color:#cbd5e1;text-align:center;padding-top:20px;">No consultations yet.</div>
+        </div>
+        <button onclick="location.reload()" style="margin:16px 20px 20px;padding:13px;border:none;background:#fee2e2;color:#dc2626;border-radius:14px;font-weight:800;cursor:pointer;font-family:inherit;">LOGOUT</button>
+    </div>
+
+    <!-- ══ MAIN CONTAINER ════════════════════════════ -->
+    <div class="main-container" id="scroll-box">
+        <!-- SIGNUP -->
+        <div id="signup-screen" class="auth-screen">
+            <div class="auth-brand"><span class="auth-brand-logo">RIVION</span><span class="auth-brand-sub">HEALTH OS</span></div>
+            <h2 class="auth-heading">Initial Calibration</h2>
+            <p class="auth-sub">Fill all details to initialize your health profile.</p>
+            <div class="val-error" id="signup-error">⚠ Please fill in all fields to continue.</div>
+            <select id="s-gender" class="input-box">
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+            <input type="text"     id="s-name"  class="input-box" placeholder="Full Name"       onkeydown="if(event.key==='Enter') document.getElementById('s-age').focus()">
+            <input type="number"   id="s-age"   class="input-box" placeholder="Age"             onkeydown="if(event.key==='Enter') document.getElementById('s-email').focus()">
+            <input type="email"    id="s-email" class="input-box" placeholder="Email Address"   onkeydown="if(event.key==='Enter') document.getElementById('s-pass').focus()">
+            <input type="password" id="s-pass"  class="input-box" placeholder="Secure Password" onkeydown="if(event.key==='Enter') authenticate('signup')">
+            <button class="auth-btn" onclick="authenticate('signup')">INITIALIZE RIVION</button>
+            <p class="auth-toggle" onclick="switchForm('login')">Returning Patient? <b>Login</b></p>
+        </div>
+        <!-- LOGIN -->
+        <div id="login-screen" class="auth-screen hidden">
+            <div class="auth-brand"><span class="auth-brand-logo">RIVION</span><span class="auth-brand-sub">HEALTH OS</span></div>
+            <h2 class="auth-heading">Welcome Back</h2>
+            <p class="auth-sub">Login to access your profile.</p>
+            <div class="val-error" id="login-error">⚠ Please enter your email and password.</div>
+            <input type="email"    id="l-email" class="input-box" placeholder="Email Address" onkeydown="if(event.key==='Enter') document.getElementById('l-pass').focus()">
+            <input type="password" id="l-pass"  class="input-box" placeholder="Password"     onkeydown="if(event.key==='Enter') authenticate('login')">
+            <p class="auth-toggle" style="text-align:right;margin-top:-10px;margin-bottom:15px;" onclick="switchForm('forgot')">Forgot Credentials?</p>
+            <button class="auth-btn" onclick="authenticate('login')">ACCESS PROFILE</button>
+            <p class="auth-toggle" onclick="switchForm('signup')">New Patient? <b>Register</b></p>
+        </div>
+        <!-- FORGOT -->
+        <div id="forgot-screen" class="auth-screen hidden">
+            <div class="auth-brand"><span class="auth-brand-logo">RIVION</span><span class="auth-brand-sub">HEALTH OS</span></div>
+            <h2 class="auth-heading">Recovery</h2>
+            <p class="auth-sub">Enter your email for a secure recovery link.</p>
+            <div class="val-error" id="forgot-error">⚠ Please enter your email address.</div>
+            <input type="email" id="f-email" class="input-box" placeholder="Email Address" onkeydown="if(event.key==='Enter') sendRecovery()">
+            <button class="auth-btn" onclick="sendRecovery()">SEND LINK</button>
+            <p class="auth-toggle" onclick="switchForm('login')">Return to <b>Login</b></p>
+        </div>
+        <!-- CHAT -->
+        <div id="chat-interface" class="hidden">
+            <div id="chat-area"></div>
+        </div>
+    </div>
+
+    <!-- ══ FOOTER ═════════════════════════════════════ -->
+    <footer id="footer-bar" class="hidden">
+        <button class="sos-btn" onclick="triggerSOS()">SOS</button>
+        <div class="input-wrap">
+            <input type="text" id="user-input" class="chat-input" placeholder="Describe your symptoms..." onkeydown="if(event.key==='Enter') sendMessage()">
+            <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Speak">🎤</button>
+        </div>
+        <button class="send-btn" onclick="sendMessage()">➔</button>
+    </footer>
+    <div class="voice-status" id="voice-status">
+        <span class="voice-dot"></span>
+        <span id="voice-status-text">Listening...</span>
+        <button onclick="stopVoice()" style="margin-left:auto;background:none;border:none;color:#dc2626;font-weight:700;cursor:pointer;font-size:12px;">STOP</button>
+    </div>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
